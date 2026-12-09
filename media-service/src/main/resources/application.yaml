@@ -53,6 +53,10 @@ management:
       group:
         readiness:
           include: readinessState,db,privateStorage,kafkaDelivery
+  metrics:
+    distribution:
+      slo:
+        http.server.requests: 5ms,10ms,25ms,50ms,100ms,200ms,300ms,500ms,800ms,1s,2s,5s,10s,30s
 media:
   service-token: ${SD_MEDIA_SERVICE_TOKEN}
   issuer: ${SD_MEDIA_AUTH_ISSUER}
@@ -76,3 +80,6 @@ media:
     preview-concurrency: ${SD_MEDIA_PREVIEW_CONCURRENCY:4}
     requests-per-minute: ${SD_MEDIA_REQUESTS_PER_MINUTE:120}
     uploads-per-day: ${SD_MEDIA_UPLOADS_PER_DAY:100}
+logging:
+  pattern:
+    level: '%5p [trace_id=%X{trace_id:-} span_id=%X{span_id:-}]'
