@@ -67,23 +67,36 @@ class ModerationOperationsPostgresTest {
                             submission_status, submission_row_version)
         values (?, ?, ?, 1, 'PENDING_REVIEW', 3)
         """,
-        submission, author, version);
+        submission,
+        author,
+        version);
     jdbc.update(
         """
         insert into snapshots(version_id, submission_id, version_no, payload,
                               payload_schema_version, content_sha256, author_id, occurred_at)
         values (?, ?, 1, '{}', 1, repeat('a',64), ?, now() - interval '120 seconds')
         """,
-        version, submission, author);
+        version,
+        submission,
+        author);
     operations.refreshMetrics();
     assertEquals(1, gauge("queue.pending"));
     assertTrue(gauge("queue.oldest.seconds") >= 120);
 
     var moderator = new ReviewRules.Actor(actor, Set.of("MODERATOR"));
-    reviews.command(submission, moderator, "claim", 0,
-        new ReviewService.Command(ReviewRules.Action.CLAIM, version, 1, null), "metrics-test");
+    reviews.command(
+        submission,
+        moderator,
+        "claim",
+        0,
+        new ReviewService.Command(ReviewRules.Action.CLAIM, version, 1, null),
+        "metrics-test");
     confirm(submission, version, actor, 1, 4, "PENDING_REVIEW", "IN_REVIEW");
-    reviews.command(submission, moderator, "change", 2,
+    reviews.command(
+        submission,
+        moderator,
+        "change",
+        2,
         new ReviewService.Command(ReviewRules.Action.CHANGES_REQUESTED, version, 1, reason),
         "metrics-test");
     operations.refreshMetrics();
@@ -122,17 +135,25 @@ class ModerationOperationsPostgresTest {
     return meters.get("moderation." + name).gauge().value();
   }
 
-  private void confirm(UUID submission, UUID version, UUID actor, int sequence, int rowVersion,
-      String from, String to) {
+  private void confirm(
+      UUID submission,
+      UUID version,
+      UUID actor,
+      int sequence,
+      int rowVersion,
+      String from,
+      String to) {
     var event = json.createObjectNode();
-    event.put("eventId", UUID.randomUUID().toString())
+    event
+        .put("eventId", UUID.randomUUID().toString())
         .put("eventType", "SubmissionStatusChanged")
         .put("producer", "submission")
         .put("schemaVersion", 1)
         .put("occurredAt", Instant.now().toString())
         .put("correlationId", "metrics-test")
         .put("aggregateSequence", sequence);
-    event.putObject("data")
+    event
+        .putObject("data")
         .put("submissionId", submission.toString())
         .put("versionId", version.toString())
         .put("versionNo", 1)

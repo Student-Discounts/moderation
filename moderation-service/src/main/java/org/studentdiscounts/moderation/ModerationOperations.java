@@ -61,8 +61,9 @@ class ModerationOperations {
       double reportsOpen) {
     private static final double MISSING = Double.NaN;
     private static final Signals UNAVAILABLE =
-        new Signals(MISSING, MISSING, MISSING, MISSING, MISSING, MISSING,
-            MISSING, MISSING, MISSING, MISSING, MISSING, MISSING);
+        new Signals(
+            MISSING, MISSING, MISSING, MISSING, MISSING, MISSING, MISSING, MISSING, MISSING,
+            MISSING, MISSING, MISSING);
   }
 
   private final ReviewStore store;
@@ -79,9 +80,11 @@ class ModerationOperations {
         .description("Age since immutable version submitted")
         .register(metrics);
     metrics.gauge("moderation.decisions.window.total", this, s -> s.signals.decisionsTotal());
-    metrics.gauge("moderation.decisions.window.with_reason", this, s -> s.signals.decisionsWithReason());
+    metrics.gauge(
+        "moderation.decisions.window.with_reason", this, s -> s.signals.decisionsWithReason());
     metrics.gauge("moderation.decisions.window.returned", this, s -> s.signals.decisionsReturned());
-    metrics.gauge("moderation.decisions.window.median.seconds", this, s -> s.signals.decisionsMedian());
+    metrics.gauge(
+        "moderation.decisions.window.median.seconds", this, s -> s.signals.decisionsMedian());
     metrics.gauge("moderation.consumer.failures", this, s -> s.signals.consumerFailures());
     metrics.gauge("moderation.reports.open", this, s -> s.signals.reportsOpen());
   }
@@ -90,25 +93,27 @@ class ModerationOperations {
   void refreshMetrics() {
     try {
       signals =
-          store.jdbc().query(
-              METRICS_SQL,
-              statement -> statement.setQueryTimeout(1),
-              rs -> {
-                rs.next();
-                return new Signals(
-                    rs.getDouble("commands_pending"),
-                    rs.getDouble("commands_age"),
-                    rs.getDouble("outbox_pending"),
-                    rs.getDouble("outbox_age"),
-                    rs.getDouble("queue_pending"),
-                    rs.getDouble("queue_age"),
-                    rs.getDouble("decisions_total"),
-                    rs.getDouble("decisions_with_reason"),
-                    rs.getDouble("decisions_returned"),
-                    rs.getDouble("decisions_median"),
-                    rs.getDouble("consumer_failures"),
-                    rs.getDouble("reports_open"));
-              });
+          store
+              .jdbc()
+              .query(
+                  METRICS_SQL,
+                  statement -> statement.setQueryTimeout(1),
+                  rs -> {
+                    rs.next();
+                    return new Signals(
+                        rs.getDouble("commands_pending"),
+                        rs.getDouble("commands_age"),
+                        rs.getDouble("outbox_pending"),
+                        rs.getDouble("outbox_age"),
+                        rs.getDouble("queue_pending"),
+                        rs.getDouble("queue_age"),
+                        rs.getDouble("decisions_total"),
+                        rs.getDouble("decisions_with_reason"),
+                        rs.getDouble("decisions_returned"),
+                        rs.getDouble("decisions_median"),
+                        rs.getDouble("consumer_failures"),
+                        rs.getDouble("reports_open"));
+                  });
     } catch (DataAccessException unavailable) {
       signals = Signals.UNAVAILABLE;
     }
