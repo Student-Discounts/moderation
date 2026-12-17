@@ -310,8 +310,9 @@ class MediaRuntimeIT {
     var denied =
         http.send(
             write.header("X-Service-Token", SERVICE_TOKEN).build(),
-            HttpResponse.BodyHandlers.discarding());
+            HttpResponse.BodyHandlers.ofByteArray());
     assertEquals(403, denied.statusCode());
+    assertEquals("ACCESS_DENIED", json.readTree(denied.body()).path("code").asText());
     var cookies = denied.headers().allValues("Set-Cookie");
     assertTrue(cookies.stream().anyMatch(cookie -> cookie.startsWith("XSRF-TOKEN=")));
     assertFalse(cookies.stream().anyMatch(cookie -> cookie.startsWith("JSESSIONID=")));

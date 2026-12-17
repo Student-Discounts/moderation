@@ -102,6 +102,8 @@ public class MediaSecurity {
     http.securityMatcher("/media/**")
         .csrf(c -> c.csrfTokenRepository(new CookieCsrfTokenRepository()))
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .exceptionHandling(e ->
+            e.accessDeniedHandler((req, res, ex) -> securityProblem(res, 403, "ACCESS_DENIED")))
         .addFilterBefore(
             new OncePerRequestFilter() {
               @Override
