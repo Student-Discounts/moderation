@@ -10,6 +10,7 @@ spring:
   application.name: moderation-service
   mvc.problemdetails.enabled: true
   jackson.deserialization.fail-on-unknown-properties: true
+  task.scheduling.pool.size: 2
   datasource:
     url: ${SD_MODERATION_DB_URL}
     username: ${SD_MODERATION_DB_USER}
@@ -49,6 +50,7 @@ management:
     show-details: never
     group.readiness.include: readinessState,db,kafka
   metrics.distribution.percentiles-histogram.http.server.requests: true
+  metrics.distribution.slo.http.server.requests: 5ms,10ms,25ms,50ms,100ms,200ms,300ms,500ms,800ms,1s,2s,5s,10s,30s
 moderation:
   max-body-bytes: ${SD_MODERATION_MAX_BODY_BYTES:262144}
   requests-per-minute: ${SD_MODERATION_REQUESTS_PER_MINUTE:120}
@@ -56,3 +58,6 @@ moderation:
   listener-enabled: ${SD_MODERATION_LISTENER_ENABLED:true}
   local-topics-enabled: false
   send-timeout-ms: 12000
+logging:
+  pattern:
+    level: '%5p [trace_id=%X{trace_id:-} span_id=%X{span_id:-}]'

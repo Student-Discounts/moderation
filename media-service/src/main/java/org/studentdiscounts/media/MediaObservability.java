@@ -63,6 +63,17 @@ public class MediaObservability {
         .description("Durable quarantine/processing jobs")
         .register(registry);
     Gauge.builder(
+            "media.jobs.oldest.age",
+            marker,
+            x ->
+                number(
+                    jdbc,
+                    "select coalesce(extract(epoch from now()-min(created_at)),0) from media_asset"
+                        + " where status in ('QUARANTINED','PROCESSING')"))
+        .baseUnit("seconds")
+        .description("Oldest upload awaiting a processing outcome")
+        .register(registry);
+    Gauge.builder(
             "media.outbox.pending",
             marker,
             x -> number(jdbc, "select count(*) from media_outbox where published_at is null"))
