@@ -235,6 +235,19 @@ class MediaRuntimeIT {
   void rejectsInvalidSignaturesIssuerAudienceExpiryAndMissingRoles() throws Exception {
     String path = "/api/v1/media-assets/" + UUID.randomUUID();
     assertEquals(401, get(path, null, null).statusCode());
+    var unauthenticated =
+        http.send(
+            HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/media-assets"))
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build(),
+            HttpResponse.BodyHandlers.ofByteArray());
+    assertEquals(401, unauthenticated.statusCode());
+    assertEquals(
+        "AUTHENTICATION_REQUIRED", json.readTree(unauthenticated.body()).path("code").asText());
+    var cookies = unauthenticated.headers().allValues("Set-Cookie");
+    assertTrue(cookies.stream().anyMatch(cookie -> cookie.startsWith("XSRF-TOKEN=")));
+    assertFalse(cookies.stream().anyMatch(cookie -> cookie.startsWith("JSESSIONID=")));
+
     RSAKey wrong = new RSAKeyGenerator(2048).generate();
     for (String jwt :
         List.of(
@@ -288,6 +301,20 @@ class MediaRuntimeIT {
     assertEquals(4, metadata.size());
     assertEquals(owner.toString(), metadata.path("ownerId").asText());
     assertEquals(id.toString(), metadata.path("id").asText());
+
+    var write =
+        HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+            .POST(HttpRequest.BodyPublishers.noBody());
+    assertEquals(
+        401, http.send(write.build(), HttpResponse.BodyHandlers.discarding()).statusCode());
+    var denied =
+        http.send(
+            write.header("X-Service-Token", SERVICE_TOKEN).build(),
+            HttpResponse.BodyHandlers.discarding());
+    assertEquals(403, denied.statusCode());
+    var cookies = denied.headers().allValues("Set-Cookie");
+    assertTrue(cookies.stream().anyMatch(cookie -> cookie.startsWith("XSRF-TOKEN=")));
+    assertFalse(cookies.stream().anyMatch(cookie -> cookie.startsWith("JSESSIONID=")));
   }
 
   @Test

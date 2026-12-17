@@ -24,7 +24,9 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Configuration
@@ -98,7 +100,7 @@ public class MediaSecurity {
   @Order(1)
   SecurityFilterChain serviceChain(HttpSecurity http, MediaProperties properties) throws Exception {
     http.securityMatcher("/media/**")
-        .csrf(c -> c.disable())
+        .csrf(c -> c.csrfTokenRepository(new CookieCsrfTokenRepository()))
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .addFilterBefore(
             new OncePerRequestFilter() {
@@ -115,7 +117,7 @@ public class MediaSecurity {
                 chain.doFilter(request, response);
               }
             },
-            AnonymousAuthenticationFilter.class)
+            CsrfFilter.class)
         .authorizeHttpRequests(a ->
             a.requestMatchers(HttpMethod.GET, "/media/v1/assets/*")
                 .permitAll()
@@ -132,7 +134,8 @@ public class MediaSecurity {
     roles.setAuthorityPrefix("ROLE_");
     var converter = new JwtAuthenticationConverter();
     converter.setJwtGrantedAuthoritiesConverter(roles);
-    http.csrf(c -> c.disable())
+    // Keep Spring's bearer-request exemption without disabling CSRF for other requests.
+    http.csrf(c -> c.csrfTokenRepository(new CookieCsrfTokenRepository()))
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(a ->
             a.requestMatchers("/actuator/health/**", "/openapi.yaml")
@@ -144,7 +147,11 @@ public class MediaSecurity {
         .exceptionHandling(e ->
             e.authenticationEntryPoint(
                     (req, res, ex) -> securityProblem(res, 401, "AUTHENTICATION_REQUIRED"))
-                .accessDeniedHandler((req, res, ex) -> securityProblem(res, 403, "ACCESS_DENIED")))
+                .accessDeniedHandler((req, res, ex) -> {
+                  if (ex instanceof CsrfException)
+                    securityProblem(res, 401, "AUTHENTICATION_REQUIRED");
+                  else securityProblem(res, 403, "ACCESS_DENIED");
+                }))
         .oauth2ResourceServer(o ->
             o.jwt(j -> j.jwtAuthenticationConverter(converter))
                 .authenticationEntryPoint(

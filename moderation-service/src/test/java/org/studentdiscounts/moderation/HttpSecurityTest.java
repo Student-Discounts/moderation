@@ -155,6 +155,18 @@ class HttpSecurityTest {
         "{\"submissionId\":\""
             + UUID.randomUUID()
             + "\",\"category\":\"OUTDATED\",\"description\":\"Discount no longer available\"}";
+    var unauthenticated =
+        request("POST", "/api/v1/reports", null, body, "X-Correlation-ID", "http-denied");
+    assertEquals(401, unauthenticated.statusCode());
+    assertEquals(
+        "UNAUTHENTICATED",
+        JsonMapper.builder().build().readTree(unauthenticated.body()).path("code").asString());
+    assertEquals(
+        "http-denied", unauthenticated.headers().firstValue("X-Correlation-ID").orElseThrow());
+    var cookies = unauthenticated.headers().allValues("Set-Cookie");
+    assertTrue(cookies.stream().anyMatch(cookie -> cookie.startsWith("XSRF-TOKEN=")));
+    assertFalse(cookies.stream().anyMatch(cookie -> cookie.startsWith("JSESSIONID=")));
+
     var created =
         request(
             "POST",
